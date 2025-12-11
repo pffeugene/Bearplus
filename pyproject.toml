@@ -1,0 +1,11 @@
+[project]
+name = "metadevdroid"
+version = "0.1.0"
+description = "MetadevDroid API"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+addopts = "-q"
