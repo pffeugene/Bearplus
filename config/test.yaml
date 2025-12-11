@@ -1,0 +1,30 @@
+# Test configuration
+app_name: MetaDevDroid
+app_version: 0.1.0
+debug: true
+environment: test
+
+# Server
+host: 127.0.0.1
+port: 8000
+reload: false
+
+# Database
+database_url: sqlite:///:memory:
+
+# Redis
+redis_url: redis://localhost:6379
+redis_db: 15
+
+# ChromaDB
+chroma_persist_dir: ./chroma_data_test
+
+# Ollama
+ollama_base_url: http://localhost:11434
+ollama_model: llama2
+
+# LangChain
+langchain_debug: false
+
+# Logging
+log_level: WARNING
