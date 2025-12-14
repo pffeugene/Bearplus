@@ -1,0 +1,12 @@
+{
+  "saas": [
+    {"name": "CompetitorA", "model": "subscription", "currency": "USD", "price_monthly": 29.0},
+    {"name": "CompetitorB", "model": "subscription", "currency": "USD", "price_monthly": 49.0}
+  ],
+  "mobile_app": [
+    {"name": "AppCompetitor", "model": "hybrid", "currency": "USD", "price_monthly": 9.99}
+  ],
+  "api": [
+    {"name": "APICompetitor", "model": "usage_based", "currency": "USD", "price_monthly": 99.0}
+  ]
+}
