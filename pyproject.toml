@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "metadevdroid"
+version = "0.1.0"
+description = "Metadevdroid agent orchestrator"
+requires-python = ">=3.11"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "metadevdroid"}]
+
+dependencies = [
+  "fastapi>=0.110",
+  "pydantic>=2.6",
+  "anyio>=4.0",
+  "httpx>=0.27",
+  "pytest>=8.0",
+  "pytest-asyncio>=0.23",
+]
+
+[project.optional-dependencies]
+dev = [
+  "uvicorn>=0.27",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["src"]
