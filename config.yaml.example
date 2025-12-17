@@ -1,0 +1,232 @@
+# Streamlit UI Configuration
+# Copy this file to config.yaml and customize for your environment
+
+# Application Settings
+app:
+  title: "ProjectGen AI"
+  version: "1.0.0"
+  description: "AI-Powered Project Management & Generation System"
+  debug: false
+  host: "0.0.0.0"
+  port: 8501
+  
+# Backend API Configuration
+backend:
+  # Base URL for the backend API
+  base_url: "http://localhost:8000"
+  
+  # WebSocket URL for real-time updates
+  websocket_url: "ws://localhost:8000"
+  
+  # Connection settings
+  timeout: 30
+  retry_attempts: 3
+  retry_delay: 1.0
+  
+  # API endpoints (override if using different paths)
+  endpoints:
+    health: "/health"
+    auth:
+      login: "/auth/login"
+      logout: "/auth/logout"
+      refresh: "/auth/refresh"
+      verify: "/auth/verify"
+    projects:
+      list: "/api/projects"
+      create: "/api/projects"
+      detail: "/api/projects/{project_id}"
+    jobs:
+      list: "/api/jobs"
+      create: "/api/jobs"
+      detail: "/api/jobs/{job_id}"
+      logs: "/api/jobs/{job_id}/logs"
+
+# Authentication Settings
+auth:
+  # Enable authentication
+  enabled: true
+  
+  # Authentication methods
+  methods:
+    username_password: true
+    api_key: true
+    oauth: false
+  
+  # Session settings
+  session_timeout: 3600  # seconds
+  token_expiry: 86400    # 24 hours
+  
+  # Security settings
+  require_https: false
+  jwt_secret_key: "your-secret-key-here"
+  
+# UI Configuration
+ui:
+  # Theme settings
+  theme:
+    primary_color: "#1f77b4"
+    background_color: "#ffffff"
+    secondary_background_color: "#f0f2f6"
+    text_color: "#262730"
+  
+  # Page settings
+  page_size: "wide"
+  sidebar_collapsed: false
+  
+  # Display settings
+  show_metrics: true
+  show_debug_info: false
+  show_connection_status: true
+  
+  # Feature toggles
+  features:
+    real_time_updates: true
+    batch_operations: true
+    admin_actions: true
+    file_uploads: true
+    export_functions: true
+
+# Real-time Settings
+realtime:
+  # WebSocket settings
+  websocket:
+    enabled: true
+    reconnect_interval: 5
+    heartbeat_interval: 30
+    max_reconnect_attempts: 10
+  
+  # Fallback to polling when WebSocket unavailable
+  polling:
+    enabled: true
+    interval: 5  # seconds
+    max_interval: 30
+    
+  # Message buffering
+  buffer_size: 100
+  buffer_timeout: 5
+
+# Metrics and Monitoring
+metrics:
+  # Enable metrics collection
+  enabled: true
+  
+  # Metrics collection interval
+  collection_interval: 60  # seconds
+  
+  # Prometheus metrics
+  prometheus:
+    enabled: true
+    port: 8080
+    endpoint: "/metrics"
+  
+  # Application metrics
+  track_performance: true
+  track_user_activity: true
+  track_api_requests: true
+  
+  # Error tracking
+  track_errors: true
+  max_error_history: 1000
+
+# Logging Configuration
+logging:
+  # Log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+  level: "INFO"
+  
+  # Log format
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  
+  # File logging
+  file:
+    enabled: false
+    path: "logs/streamlit_ui.log"
+    max_size: "10MB"
+    backup_count: 5
+  
+  # Console logging
+  console: true
+  
+  # Structured logging
+  structured: false
+
+# File Handling
+files:
+  # Maximum upload size in MB
+  max_upload_size: 100
+  
+  # Allowed file types
+  allowed_types:
+    - "txt"
+    - "md"
+    - "pdf"
+    - "docx"
+    - "png"
+    - "jpg"
+    - "jpeg"
+    - "py"
+    - "js"
+    - "html"
+    - "css"
+    - "json"
+    - "yaml"
+    - "yml"
+  
+  # Temporary file settings
+  temp_dir: "/tmp/streamlit_ui"
+  cleanup_interval: 3600  # 1 hour
+
+# Performance Settings
+performance:
+  # Caching settings
+  cache:
+    enabled: true
+    ttl: 300  # 5 minutes
+    max_size: 1000
+  
+  # Database connections
+  db:
+    connection_pool_size: 10
+    connection_timeout: 30
+    
+  # API rate limiting
+  rate_limit:
+    enabled: false
+    requests_per_minute: 100
+
+# Development Settings
+development:
+  # Development mode
+  debug_mode: false
+  
+  # Mock services
+  use_mock_backend: true
+  use_mock_websocket: true
+  
+  # Hot reload
+  hot_reload: false
+  
+  # Development tools
+  show_sql_queries: false
+  show_api_requests: false
+
+# Environment-specific settings
+environments:
+  development:
+    debug_mode: true
+    use_mock_backend: true
+    log_level: "DEBUG"
+    metrics_enabled: false
+  
+  staging:
+    debug_mode: false
+    use_mock_backend: false
+    log_level: "INFO"
+    metrics_enabled: true
+  
+  production:
+    debug_mode: false
+    use_mock_backend: false
+    log_level: "WARNING"
+    metrics_enabled: true
+    require_https: true
+    secure_cookies: true
