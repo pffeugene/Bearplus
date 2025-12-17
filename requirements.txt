@@ -45,3 +45,6 @@ docker>=6.1.0
 streamlit-extras>=0.4.0
 streamlit-ace>=0.1.1
 emoji>=2.8.0
+
+# Performance monitoring and system utilities
+psutil>=5.9.0

@@ -5,30 +5,39 @@ A comprehensive Streamlit-based web UI for AI-powered project management and gen
 ## Features
 
 ### Core UI Components
-- **Sidebar Settings**: LLM model selection, agent parameters, system preferences
+- **Sidebar Settings**: LLM model selection, agent parameters, system preferences with performance monitoring
 - **Project Creation**: Text brief-based project initialization with templates
 - **Job Monitoring**: Real-time progress tracking with WebSocket/polling fallback
 - **Output Review**: Browse and manage generated PRD, architecture diagrams, code bundles, and design assets
 - **Project History**: Advanced filtering, search, and pagination for project browsing
 - **Admin Actions**: Batch operations, system management, and error monitoring
+- **Performance Monitoring**: Real-time system metrics, cache performance, and optimization recommendations
+
+### Performance Optimizations
+- **Smart Caching**: LRU cache with TTL, memory management, and automatic cleanup
+- **Lazy Loading**: Components load on demand with background processing
+- **Memory Management**: Automatic cleanup of old data, bounded collections, and memory monitoring
+- **WebSocket Optimization**: Connection pooling, message buffering, and efficient data structures
+- **API Optimization**: Request batching, intelligent polling, and response caching
+- **UI Performance**: Progressive loading, minimized re-renders, and optimized data flow
 
 ### Real-time Features
-- **WebSocket Integration**: Live status updates and log streaming
+- **WebSocket Integration**: Live status updates and log streaming with memory optimization
 - **Polling Fallback**: Automatic fallback when WebSocket is unavailable
 - **Progress Tracking**: Real-time progress bars and status updates
-- **Live Logs**: Streaming log output with auto-scroll capabilities
+- **Live Logs**: Streaming log output with auto-scroll and memory management
 
 ### Backend Integration
-- **REST API Client**: Complete integration with backend endpoints
+- **REST API Client**: Complete integration with backend endpoints with retry logic
 - **Authentication**: Support for username/password and API key authentication
 - **Error Handling**: Robust error handling with retry logic and user feedback
 - **Batch Operations**: Support for bulk project launches and management
 
 ### Monitoring & Analytics
-- **Metrics Collection**: Prometheus-compatible metrics tracking
-- **Performance Monitoring**: API response times, success rates, error tracking
-- **User Activity**: Page views, user actions, and session tracking
-- **System Health**: Connection status, WebSocket health, and error monitoring
+- **Metrics Collection**: Prometheus-compatible metrics tracking with performance monitoring
+- **Performance Dashboard**: Real-time system metrics, cache statistics, and optimization alerts
+- **User Activity**: Page views, user actions, and session tracking with performance analysis
+- **System Health**: Connection status, WebSocket health, and error monitoring with recommendations
 
 ## Quick Start
 

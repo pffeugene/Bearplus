@@ -8,6 +8,7 @@ import json
 import logging
 import threading
 import time
+from collections import deque
 from typing import Dict, Any, List, Optional, Callable
 from datetime import datetime
 
@@ -37,12 +38,17 @@ class WebSocketClient:
         self.reconnect_thread = None
         self.should_reconnect = False
         
-        # Callbacks and data storage
+        # Callbacks and data storage with memory management
         self.callbacks = {}
         self.job_logs = {}
         self.job_status_updates = {}
         self.project_updates = {}
-        self.system_notifications = []
+        self.system_notifications = deque(maxlen=100)  # Fixed size
+        
+        # Memory management
+        self.max_logs_per_job = 50
+        self.max_updates_per_project = 20
+        self.message_buffer = deque(maxlen=1000)
         
         # Connection lock for thread safety
         self.connection_lock = threading.Lock()
@@ -352,11 +358,11 @@ class WebSocketClient:
             self.subscribe(channel, lambda msg, ch=channel: None)
     
     def _handle_job_log_message(self, data: Dict[str, Any]) -> None:
-        """Handle job log message."""
+        """Handle job log message with memory optimization."""
         job_id = data.get('job_id')
         if job_id:
             if job_id not in self.job_logs:
-                self.job_logs[job_id] = []
+                self.job_logs[job_id] = deque(maxlen=self.max_logs_per_job)
             
             log_entry = {
                 'timestamp': data.get('timestamp', datetime.now().isoformat()),
@@ -366,10 +372,6 @@ class WebSocketClient:
             }
             
             self.job_logs[job_id].append(log_entry)
-            
-            # Keep only last 100 logs per job
-            if len(self.job_logs[job_id]) > 100:
-                self.job_logs[job_id] = self.job_logs[job_id][-100:]
     
     def _handle_job_status_message(self, data: Dict[str, Any]) -> None:
         """Handle job status message."""
@@ -396,11 +398,11 @@ class WebSocketClient:
             })
     
     def _handle_project_update_message(self, data: Dict[str, Any]) -> None:
-        """Handle project update message."""
+        """Handle project update message with memory optimization."""
         project_id = data.get('project_id')
         if project_id:
             if project_id not in self.project_updates:
-                self.project_updates[project_id] = []
+                self.project_updates[project_id] = deque(maxlen=self.max_updates_per_project)
             
             update = {
                 'type': data.get('update_type'),
@@ -409,13 +411,9 @@ class WebSocketClient:
             }
             
             self.project_updates[project_id].append(update)
-            
-            # Keep only last 50 updates per project
-            if len(self.project_updates[project_id]) > 50:
-                self.project_updates[project_id] = self.project_updates[project_id][-50:]
     
     def _handle_system_notification_message(self, data: Dict[str, Any]) -> None:
-        """Handle system notification message."""
+        """Handle system notification message with memory optimization."""
         notification = {
             'type': data.get('notification_type'),
             'message': data.get('message'),
@@ -425,10 +423,7 @@ class WebSocketClient:
         }
         
         self.system_notifications.append(notification)
-        
-        # Keep only last 100 notifications
-        if len(self.system_notifications) > 100:
-            self.system_notifications = self.system_notifications[-100:]
+        # No need to manually trim - deque maxlen handles this automatically
     
     def _handle_error_alert_message(self, data: Dict[str, Any]) -> None:
         """Handle error alert message."""
@@ -449,11 +444,77 @@ class WebSocketClient:
     def _notify_callbacks(self, channel: str, data: Dict[str, Any]) -> None:
         """Notify callbacks for a specific channel."""
         if channel in self.callbacks:
+            # Add to message buffer for memory management
+            self.message_buffer.append({
+                'channel': channel,
+                'data': data,
+                'timestamp': datetime.now().isoformat()
+            })
+            
             for callback in self.callbacks[channel]:
                 try:
                     callback(data)
                 except Exception as e:
                     logger.error(f"Callback error for channel {channel}: {e}")
+    
+    def cleanup_memory(self) -> None:
+        """Cleanup memory by removing old data and old jobs/projects."""
+        current_time = datetime.now()
+        
+        # Clean up old job logs (jobs not seen for 1 hour)
+        cutoff_time = current_time.timestamp() - 3600
+        jobs_to_remove = []
+        
+        for job_id, logs in self.job_logs.items():
+            if logs:
+                last_activity = datetime.fromisoformat(logs[-1]['timestamp']).timestamp()
+                if last_activity < cutoff_time:
+                    jobs_to_remove.append(job_id)
+        
+        for job_id in jobs_to_remove:
+            del self.job_logs[job_id]
+            if job_id in self.job_status_updates:
+                del self.job_status_updates[job_id]
+        
+        # Clean up old project updates (projects not seen for 2 hours)
+        project_cutoff = current_time.timestamp() - 7200
+        projects_to_remove = []
+        
+        for project_id, updates in self.project_updates.items():
+            if updates:
+                last_activity = datetime.fromisoformat(updates[-1]['timestamp']).timestamp()
+                if last_activity < project_cutoff:
+                    projects_to_remove.append(project_id)
+        
+        for project_id in projects_to_remove:
+            del self.project_updates[project_id]
+        
+        # Clean up message buffer
+        buffer_cutoff = current_time.timestamp() - 1800  # 30 minutes
+        self.message_buffer = deque(
+            [msg for msg in self.message_buffer if 
+             datetime.fromisoformat(msg['timestamp']).timestamp() > buffer_cutoff],
+            maxlen=1000
+        )
+        
+        logger.info(f"Cleaned up {len(jobs_to_remove)} jobs, {len(projects_to_remove)} projects")
+    
+    def get_memory_stats(self) -> Dict[str, Any]:
+        """Get memory usage statistics."""
+        return {
+            'active_jobs': len(self.job_logs),
+            'active_projects': len(self.project_updates),
+            'cached_logs': sum(len(logs) for logs in self.job_logs.values()),
+            'cached_updates': sum(len(updates) for updates in self.project_updates.values()),
+            'notifications': len(self.system_notifications),
+            'buffered_messages': len(self.message_buffer),
+            'total_memory_items': (
+                sum(len(logs) for logs in self.job_logs.values()) +
+                sum(len(updates) for updates in self.project_updates.values()) +
+                len(self.system_notifications) +
+                len(self.message_buffer)
+            )
+        }
 
 # Mock WebSocket implementation for development
 class MockWebSocketClient:
@@ -465,11 +526,16 @@ class MockWebSocketClient:
         self.reconnect_interval = reconnect_interval
         self.connected = True  # Mock is always "connected"
         
-        # Mock data storage
+        # Mock data storage with memory management
         self.job_logs = {}
         self.job_status_updates = {}
         self.project_updates = {}
-        self.system_notifications = []
+        self.system_notifications = deque(maxlen=100)
+        
+        # Memory management
+        self.max_logs_per_job = 50
+        self.max_updates_per_project = 20
+        self.message_buffer = deque(maxlen=1000)
         
         # Start mock data generation
         self._start_mock_data_generation()
@@ -536,7 +602,55 @@ class MockWebSocketClient:
     
     def get_system_notifications(self) -> List[Dict[str, Any]]:
         """Get mock system notifications."""
-        return self.system_notifications
+        return list(self.system_notifications)
+    
+    def cleanup_memory(self) -> None:
+        """Mock cleanup memory method."""
+        # Clean up old job logs
+        current_time = datetime.now()
+        cutoff_time = current_time.timestamp() - 3600
+        
+        jobs_to_remove = []
+        for job_id, logs in self.job_logs.items():
+            if logs:
+                last_activity = datetime.fromisoformat(logs[-1]['timestamp']).timestamp()
+                if last_activity < cutoff_time:
+                    jobs_to_remove.append(job_id)
+        
+        for job_id in jobs_to_remove:
+            del self.job_logs[job_id]
+            if job_id in self.job_status_updates:
+                del self.job_status_updates[job_id]
+        
+        # Clean up old project updates
+        project_cutoff = current_time.timestamp() - 7200
+        projects_to_remove = []
+        
+        for project_id, updates in self.project_updates.items():
+            if updates:
+                last_activity = datetime.fromisoformat(updates[-1]['timestamp']).timestamp()
+                if last_activity < project_cutoff:
+                    projects_to_remove.append(project_id)
+        
+        for project_id in projects_to_remove:
+            del self.project_updates[project_id]
+    
+    def get_memory_stats(self) -> Dict[str, Any]:
+        """Get mock memory statistics."""
+        return {
+            'active_jobs': len(self.job_logs),
+            'active_projects': len(self.project_updates),
+            'cached_logs': sum(len(logs) for logs in self.job_logs.values()),
+            'cached_updates': sum(len(updates) for updates in self.project_updates.values()),
+            'notifications': len(self.system_notifications),
+            'buffered_messages': len(self.message_buffer),
+            'total_memory_items': (
+                sum(len(logs) for logs in self.job_logs.values()) +
+                sum(len(updates) for updates in self.project_updates.values()) +
+                len(self.system_notifications) +
+                len(self.message_buffer)
+            )
+        }
     
     def _start_mock_data_generation(self) -> None:
         """Start generating mock data."""

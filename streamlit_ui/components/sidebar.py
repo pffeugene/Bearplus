@@ -4,6 +4,7 @@ Sidebar component for system settings and navigation.
 
 import streamlit as st
 import logging
+import time
 from typing import Dict, Any, List
 
 from streamlit_ui.utils.config import get_llm_models, get_agent_templates
@@ -212,26 +213,58 @@ def render_sidebar():
         # Performance Monitoring
         st.subheader(f"{UI_ICONS['monitor']} Performance")
         
+        # Initialize performance stats if not exists
         if 'performance_stats' not in st.session_state:
             st.session_state.performance_stats = {
                 'api_calls_today': 0,
                 'projects_created': 0,
                 'errors_encountered': 0,
-                'avg_response_time': 0.0
+                'avg_response_time': 0.0,
+                'cache_hits': 0,
+                'cache_misses': 0,
+                'memory_usage_mb': 0.0
             }
         
-        # Display basic performance stats
+        # Get cache performance if available
+        cache_hit_rate = "N/A"
+        if hasattr(st.session_state, 'cache_service'):
+            cache_stats = st.session_state.cache_service.get_stats()
+            cache_hit_rate = cache_stats['hit_rate']
+        
+        # Display enhanced performance stats
         col1, col2 = st.columns(2)
         with col1:
             st.metric("Projects", st.session_state.performance_stats['projects_created'])
+            st.metric("Cache Hit Rate", cache_hit_rate)
         with col2:
             st.metric("API Calls", st.session_state.performance_stats['api_calls_today'])
+            st.metric("Memory", f"{st.session_state.performance_stats['memory_usage_mb']:.1f}MB")
         
         col3, col4 = st.columns(2)
         with col3:
             st.metric("Errors", st.session_state.performance_stats['errors_encountered'])
         with col4:
             st.metric("Avg Time", f"{st.session_state.performance_stats['avg_response_time']:.2f}s")
+        
+        # Performance status indicators
+        if st.session_state.performance_stats['errors_encountered'] > 10:
+            st.warning("⚠️ High error count detected")
+        
+        if hasattr(st.session_state, 'cache_service'):
+            cache_stats = st.session_state.cache_service.get_stats()
+            hit_rate = float(cache_stats['hit_rate'].replace('%', ''))
+            if hit_rate < 50:
+                st.warning("⚠️ Low cache hit rate")
+        
+        # Quick performance actions
+        if st.button("🧹 Quick Cleanup", help="Clear old data and optimize memory"):
+            if hasattr(st.session_state, 'websocket_client'):
+                st.session_state.websocket_client.cleanup_memory()
+            if hasattr(st.session_state, 'cache_service'):
+                st.session_state.cache_service.clear()
+            st.success("✅ Cleanup completed!")
+            time.sleep(1)
+            st.rerun()
         
         st.divider()
         
