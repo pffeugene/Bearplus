@@ -10,6 +10,7 @@ MetaDevDroid is built with a modular architecture designed for scalability and m
 src/metadevdroid/
 ├── core/          # Core utilities and shared functionality
 ├── memory/        # State management and persistence layers
+├── orchestrator/  # Workflow orchestration with circuit breaker and retry policies
 ├── api/           # FastAPI application, routes, and HTTP handlers
 ├── agents/        # LangChain/LangGraph agent implementations
 └── ui/            # User interface components (web, CLI, etc.)
@@ -19,12 +20,47 @@ src/metadevdroid/
 
 - **FastAPI**: High-performance web framework for building APIs
 - **LangChain/LangGraph**: Framework for building AI agent chains
+- **Orchestrator Pipeline**: Workflow orchestration with circuit breaker and retry policies
 - **Ollama**: Local LLM integration
 - **ChromaDB**: Vector database for semantic search and memory
 - **SQLModel/SQLAlchemy**: ORM for database operations
 - **Redis**: Caching and session management
 - **Pydantic**: Data validation and settings management
 - **structlog**: Structured logging
+
+### Workflow Orchestration
+
+MetaDevDroid includes a robust orchestrator pipeline for managing complex AI workflows with:
+
+#### Circuit Breaker Pattern
+- **Consecutive Failure Detection**: Automatically opens circuit after N failures within a time window
+- **Recovery Testing**: Transitions to HALF_OPEN state to test service recovery
+- **Failure Threshold Configuration**: Configurable failure thresholds and recovery timeouts
+- **State Management**: CLOSED, OPEN, and HALF_OPEN states with automatic transitions
+
+#### Retry Policies with Exponential Backoff
+- **Configurable Retry Limits**: Per-stage retry attempt limits to prevent infinite loops
+- **Exponential Backoff**: Progressive delay increases between retry attempts
+- **Jitter**: Random jitter to prevent thundering herd problems
+- **Timeout Support**: Stage-level timeout enforcement with graceful handling
+
+#### Workflow Graph Management
+- **Stage Dependencies**: Define execution order and dependencies between workflow stages
+- **Conditional Execution**: Optional conditions to determine when stages should run
+- **Parallel Execution**: Support for running independent stages concurrently
+- **State Tracking**: Real-time tracking of stage execution states and results
+
+#### Error Handling and Telemetry
+- **Structured Error Context**: Comprehensive error information including stack traces and metadata
+- **Telemetry Emission**: Automatic telemetry collection for monitoring and debugging
+- **Run Status Updates**: Real-time status updates through shared memory interface
+- **Graceful Degradation**: API remains responsive even when downstream agents fail
+
+#### Advanced Features
+- **Infinite Loop Prevention**: Track stage visit history to prevent endless retry loops
+- **Metrics Collection**: Execution time, success rates, and retry statistics
+- **Parallel Stage Execution**: Configure maximum parallel stages for performance
+- **Timeout Enforcement**: Overall pipeline timeouts to prevent hanging workflows
 
 ## Getting Started
 
@@ -111,9 +147,125 @@ make pre-commit
 - **`config.py`**: Centralized configuration using Pydantic BaseSettings
 - **`core/`**: Core utilities (logging, exceptions, helpers)
 - **`memory/`**: Memory and state management (RAG, vector stores, session cache)
+- **`orchestrator/`**: Workflow orchestration (circuit breaker, retry policies, error handling)
 - **`api/`**: FastAPI application, routes, and middleware
 - **`agents/`**: AI agent implementations using LangChain/LangGraph
 - **`ui/`**: User interface components (web, CLI)
+
+### Using the Orchestrator Pipeline
+
+```python
+from metadevdroid.orchestrator import (
+    OrchestratorPipeline, 
+    PipelineConfig, 
+    RetryConfig
+)
+
+# Configure pipeline with custom retry policies and circuit breaker
+config = PipelineConfig(
+    max_parallel_stages=5,
+    circuit_breaker_config={
+        "failure_threshold": 3,
+        "recovery_timeout": 60
+    },
+    enable_metrics=True,
+    timeout=300  # 5 minute timeout
+)
+
+pipeline = OrchestratorPipeline("my-ai-workflow", config)
+
+# Define stages with different retry configurations
+async def data_preparation_stage(context):
+    """Stage that can retry on transient failures."""
+    # Data processing logic
+    return {"prepared_data": "processed"}
+
+async def ai_analysis_stage(context):
+    """Stage that should fail fast on errors."""
+    # AI model interaction
+    return {"analysis_result": "insights"}
+
+async def report_generation_stage(context):
+    """Stage that depends on successful analysis."""
+    # Report generation
+    return {"report": "final_output"}
+
+# Add stages with dependencies and custom retry policies
+await pipeline.add_stage(
+    "data_prep", 
+    "Data Preparation", 
+    data_preparation_stage,
+    retry_config=RetryConfig(max_attempts=5, backoff_base=1.0)
+)
+
+await pipeline.add_stage(
+    "ai_analysis", 
+    "AI Analysis", 
+    ai_analysis_stage,
+    dependencies=["data_prep"],
+    retry_config=RetryConfig(max_attempts=2, timeout=30.0)
+)
+
+await pipeline.add_stage(
+    "report_gen", 
+    "Report Generation", 
+    report_generation_stage,
+    dependencies=["ai_analysis"],
+    retry_config=RetryConfig(max_attempts=3, backoff_base=2.0)
+)
+
+# Execute the workflow
+result = await pipeline.execute({
+    "input_data": "your data here",
+    "user_preferences": "settings"
+})
+
+print(f"Pipeline status: {result['status']}")
+print(f"Completed stages: {result['completed_stages']}/{result['total_stages']}")
+
+# Check individual stage results
+for stage_result in result['stage_results']:
+    print(f"Stage {stage_result['stage_id']}: {stage_result['status']}")
+    if stage_result['status'] == 'error':
+        print(f"  Error: {stage_result['error']}")
+
+# Get pipeline metrics
+if 'metrics' in result:
+    for stage_id, metrics in result['metrics'].items():
+        print(f"{stage_id} success rate: {metrics['success_rate']:.1f}%")
+        print(f"{stage_id} avg execution time: {metrics['average_execution_time']:.2f}s")
+
+# Check circuit breaker status
+if 'circuit_breaker' in result:
+    cb_status = result['circuit_breaker']
+    print(f"Circuit breaker state: {cb_status['state']}")
+    if cb_status['recent_failures'] > 0:
+        print(f"Recent failures: {cb_status['recent_failures']}")
+```
+
+### Configuration Options
+
+#### Pipeline Configuration
+- `max_parallel_stages`: Maximum stages to run concurrently (default: 5)
+- `default_retry_config`: Default retry policy for all stages
+- `circuit_breaker_config`: Circuit breaker configuration dictionary
+- `enable_circuit_breaker`: Whether to enable circuit breaker protection
+- `enable_metrics`: Whether to collect execution metrics
+- `timeout`: Overall pipeline timeout in seconds
+
+#### Retry Configuration
+- `max_attempts`: Maximum retry attempts (default: 3)
+- `backoff_base`: Base delay for exponential backoff (default: 1.0s)
+- `backoff_factor`: Multiplication factor for each retry (default: 2.0)
+- `backoff_jitter`: Random jitter percentage (default: 0.1 = 10%)
+- `timeout`: Stage execution timeout in seconds
+- `retry_on_exceptions`: Tuple of exception types to retry on
+
+#### Circuit Breaker Configuration
+- `failure_threshold`: Number of failures to trigger OPEN state (default: 5)
+- `recovery_timeout`: Time in seconds before attempting recovery (default: 60)
+- `success_threshold`: Successful calls needed in HALF_OPEN to close (default: 3)
+- `sliding_window`: Time window for tracking failures (default: 300s)
 
 #### `config/`
 
