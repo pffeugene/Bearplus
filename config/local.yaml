@@ -1,0 +1,30 @@
+# Local development configuration
+app_name: MetaDevDroid
+app_version: 0.1.0
+debug: true
+environment: local
+
+# Server
+host: 127.0.0.1
+port: 8000
+reload: true
+
+# Database
+database_url: sqlite:///./metadevdroid.db
+
+# Redis
+redis_url: redis://localhost:6379
+redis_db: 0
+
+# ChromaDB
+chroma_persist_dir: ./chroma_data
+
+# Ollama
+ollama_base_url: http://localhost:11434
+ollama_model: llama2
+
+# LangChain
+langchain_debug: true
+
+# Logging
+log_level: DEBUG
