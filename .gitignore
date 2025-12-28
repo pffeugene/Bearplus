@@ -140,3 +140,7 @@ chroma_data_dev/
 chroma_data_test/
 *.sqlite
 *.sqlite3
+
+# Logging
+logs/
+*.log
