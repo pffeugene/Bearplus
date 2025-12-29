@@ -4,7 +4,6 @@ import pytest
 import asyncio
 from unittest.mock import Mock, AsyncMock
 
-from metadevdroid.core.logging import setup_logging_for_tests
 from metadevdroid.config import get_settings
 
 
@@ -66,7 +65,23 @@ def mock_redis_client():
 @pytest.fixture(autouse=True)
 def setup_test_logging():
     """Setup logging for tests."""
-    setup_logging_for_tests()
+    import structlog
+    import logging
+
+    # Minimal setup for tests that works with newer structlog versions
+    structlog.configure(
+        processors=[
+            structlog.processors.add_log_level,
+            structlog.processors.TimeStamper(fmt="iso"),
+            structlog.processors.StackInfoRenderer(),
+            structlog.processors.format_exc_info,
+            structlog.dev.ConsoleRenderer(),
+        ],
+        wrapper_class=structlog.make_filtering_bound_logger(logging.WARNING),
+        context_class=dict,
+        logger_factory=structlog.WriteLoggerFactory(),
+        cache_logger_on_first_use=True,
+    )
 
 
 @pytest.fixture
