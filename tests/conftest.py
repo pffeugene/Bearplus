@@ -5,7 +5,7 @@ import asyncio
 from unittest.mock import Mock, AsyncMock
 
 from metadevdroid.core.logging import setup_logging_for_tests
-from metadevdroid.config import get_settings
+from metadevdroid.core.config import get_config as get_settings
 
 
 @pytest.fixture(scope="session")

@@ -10,7 +10,7 @@ from langchain.tools import BaseTool
 from langchain_ollama import ChatOllama
 
 from metadevdroid.core.logging import get_logger
-from metadevdroid.config import get_settings
+from metadevdroid.core.config import get_config as get_settings
 from metadevdroid.memory.rag_service import RAGService
 from metadevdroid.memory.session_cache import SessionCache
 

@@ -5,7 +5,7 @@ import chromadb
 from chromadb.config import Settings as ChromaSettings
 
 from metadevdroid.core.logging import get_logger
-from metadevdroid.config import get_settings
+from metadevdroid.core.config import get_config as get_settings
 
 logger = get_logger(__name__)
 
