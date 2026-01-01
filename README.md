@@ -132,24 +132,142 @@ Test suite with pytest, organized by module:
 
 ### Configuration
 
-Configuration is managed through:
+Configuration is managed through multiple sources:
 
 1. **Environment Variables** (`.env` file)
    - Copy `.env.example` to `.env`
    - Settings are loaded via `pydantic_settings.BaseSettings`
+   - Uses nested delimiter `__` for nested config (e.g., `DATABASE__URL`)
 
 2. **YAML Config Files** (`config/` directory)
    - Environment-specific configs for local, dev, test, and production
    - Can be used in addition to or instead of environment variables
+   - Example: `config/config.example.yaml`
 
 3. **Programmatic Access**
-   ```python
-   from metadevdroid.config import get_settings
+    ```python
+    from metadevdroid.core.config import load_config, get_config
 
-   settings = get_settings()
-   print(settings.app_name)
-   print(settings.database_url)
-   ```
+    # Load configuration from file or environment
+    settings = load_config(config_path="config/config.yaml")
+
+    # Get current configuration
+    config = get_config()
+    print(config.app_name)
+    print(config.database.url)
+
+    # Access nested configuration
+    print(config.redis.url)
+    print(config.logging.level)
+    ```
+
+4. **Hot Reload** (Optional)
+    ```python
+    from metadevdroid.core.config import enable_config_hot_reload
+
+    def on_config_change():
+        print("Configuration changed!")
+
+    enable_config_hot_reload(on_config_change)
+    ```
+
+### Core Runtime
+
+The core module provides foundational utilities for the entire application:
+
+#### Exception Handling
+- Comprehensive error codes (MDD-XXXX format)
+- Context propagation for debugging
+- Automatic exception conversion
+- API-ready error responses
+
+```python
+from metadevdroid.core.exceptions import (
+    MetaDevDroidException,
+    ValidationError,
+    ErrorContext,
+    ErrorCode,
+)
+
+# Create exception with context
+exc = MetaDevDroidException(
+    message="Operation failed",
+    code=ErrorCode.OPERATION_FAILED,
+    context=ErrorContext(operation="test_op", user_id="user123"),
+)
+
+# Convert to API response
+error_response = exc.to_dict()
+```
+
+#### Logging
+- Structured logging with multiple handlers
+- Request ID tracking for distributed tracing
+- Performance metrics logging
+- Environment-specific configurations
+
+```python
+from metadevdroid.core.logging import (
+    setup_logging,
+    get_logger,
+    RequestLogger,
+    request_context,
+)
+
+# Setup logging
+setup_logging_for_environment("production")
+
+# Get a logger
+logger = get_logger("my_module")
+
+# Request-scoped logging
+with RequestLogger(logger) as req_logger:
+    req_logger.info("Processing request", user_id="user123")
+
+# Or use context manager
+with request_context(request_id="req-123", user_id="user456"):
+    logger.info("This log will include request context")
+```
+
+#### Utilities
+- Retry decorators with exponential backoff
+- Rate limiting
+- Circuit breaker pattern
+- Performance monitoring
+- LRU cache
+
+```python
+from metadevdroid.core.utils import (
+    retry,
+    async_retry,
+    AsyncRateLimiter,
+    CircuitBreaker,
+    timer,
+)
+
+# Retry with exponential backoff
+@retry(max_attempts=3, initial_delay=1.0)
+def fetch_data():
+    # May fail temporarily
+    pass
+
+# Async retry
+@async_retry(max_attempts=3)
+async def async_fetch():
+    pass
+
+# Rate limiting
+limiter = AsyncRateLimiter(rate_limit=10, time_window=1.0)
+await limiter.acquire()
+
+# Circuit breaker
+breaker = CircuitBreaker(failure_threshold=5)
+result = await breaker.call(risky_function)
+
+# Performance monitoring
+with timer("expensive_operation"):
+    do_expensive_work()
+```
 
 ### Environment Variables
 

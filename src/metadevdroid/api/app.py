@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 import asyncio
 
-from metadevdroid.config import get_settings
+from metadevdroid.core.config import get_config as get_settings, load_config
 from metadevdroid.core.logging import setup_logging, get_logger
 from metadevdroid.agents.code_agent import CodeAgent
 from metadevdroid.agents.dev_assistant_agent import DevAssistantAgent
